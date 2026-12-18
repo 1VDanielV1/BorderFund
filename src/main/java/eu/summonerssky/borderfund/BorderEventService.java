@@ -67,7 +67,12 @@ public final class BorderEventService {
             return;
         }
 
-        plugin.getFundService().clearFund();
+        if (!plugin.getFundService().clearFund()) {
+            phase = null;
+            if (eventFile.exists() && !eventFile.delete()) plugin.getLogger().warning("Could not remove unstarted event.yml.");
+            sender.sendMessage("§cNie udało się wyzerować funduszu. Wydarzenie nie zostało uruchomione.");
+            return;
+        }
         border.setSize(targetSize, seconds("border.expansion-seconds", 600));
         scheduleTransition();
         sender.sendMessage("§aRozpoczęto wydarzenie! Granica będzie płynnie rosnąć z "
