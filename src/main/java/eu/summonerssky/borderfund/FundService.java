@@ -23,6 +23,8 @@ public final class FundService {
     private final BorderFundPlugin plugin;
     private final File file;
     private final Map<Material, Double> itemValues = new LinkedHashMap<>();
+    private final Map<Material, Threshold> thresholds = new LinkedHashMap<>();
+    private final Map<String, Long> totals = new LinkedHashMap<>();
     private final Map<UUID, Double> contributions = new LinkedHashMap<>();
     private double totalPoints;
     private long round;
@@ -56,6 +58,10 @@ public final class FundService {
                 plugin.getLogger().warning("Ignoring invalid contribution value: " + key);
                 continue;
             }
+            var config = plugin.getConfig();
+            long limit = config.getLong("contributions.thresholds." + material.name(),
+                    config.getLong("contributions.default-threshold", 512));
+            thresholds.put(material, new Threshold(points, limit, config.getInt("contributions.overflow-percent", 10)));
             itemValues.put(material, points);
         }
     }
@@ -64,6 +70,12 @@ public final class FundService {
         if (!file.exists()) return;
         YamlConfiguration data = YamlConfiguration.loadConfiguration(file);
         emeralds = Math.max(0, data.getLong("emeralds"));
+        var amounts = data.getConfigurationSection("material-counts");
+        if (amounts != null) {
+            for (String key : amounts.getKeys(false)) {
+                totals.put(key, Math.max(0L, amounts.getLong(key)));
+            }
+        }
         ConfigurationSection section = data.getConfigurationSection("players");
         if (section != null) {
             for (String key : section.getKeys(false)) {
@@ -80,7 +92,8 @@ public final class FundService {
     }
 
     List<Material> materials() { return List.copyOf(itemValues.keySet()); }
-    double price(Material type) { return itemValues.getOrDefault(type, 0d); }
+    Threshold threshold(Material type) { return thresholds.get(type); }
+    long contributed(Material type) { return totals.getOrDefault(type.name(), 0L); }
     long round() { return round; }
 
     boolean accepts(ItemStack stack) {
@@ -96,13 +109,24 @@ public final class FundService {
                 .mapToInt(Pick::amount).sum();
     }
 
-    double points(Map<Integer, Pick> picks) {
-        BigDecimal value = BigDecimal.ZERO;
+    record Quote(Map<Material, Integer> amounts, double points, int reduced) {}
+
+    Quote quote(Map<Integer, Pick> picks) {
+        // Combine all slots before applying the shared allowance once per material.
+        Map<Material, Integer> amounts = new LinkedHashMap<>();
         for (Pick pick : picks.values()) {
-            value = value.add(BigDecimal.valueOf(price(pick.snapshot().getType()))
-                    .multiply(BigDecimal.valueOf(pick.amount())));
+            Material type = pick.snapshot().getType();
+            if (thresholds.containsKey(type)) amounts.merge(type, pick.amount(), Integer::sum);
         }
-        return value.doubleValue();
+        BigDecimal value = BigDecimal.ZERO;
+        int reduced = 0;
+        for (var entry : amounts.entrySet()) {
+            Threshold rule = threshold(entry.getKey());
+            long used = contributed(entry.getKey());
+            value = value.add(rule.points(used, entry.getValue()));
+            reduced += rule.reduced(used, entry.getValue());
+        }
+        return new Quote(Map.copyOf(amounts), value.doubleValue(), reduced);
     }
 
     public DepositResult deposit(Player player, int requestedAmount) {
@@ -127,7 +151,8 @@ public final class FundService {
         if (count < Math.max(1, plugin.getConfig().getInt("contributions.minimum-deposit", 1))) {
             return DepositResult.INVALID_AMOUNT;
         }
-        double added = points(picks);
+        Quote quote = quote(picks);
+        double added = quote.points();
         int gems = gems(picks);
         if (gems > 0 && gems > boost.capacity() - emeralds) return DepositResult.FULL;
         if (!Double.isFinite(added) || (added <= 0 && gems == 0)) return DepositResult.INVALID_AMOUNT;
@@ -139,11 +164,16 @@ public final class FundService {
         UUID id = player.getUniqueId();
         Double before = contributions.get(id);
         double previousTotal = totalPoints;
+        var previousTotals = new LinkedHashMap<>(totals);
+        quote.amounts().forEach((type, amount) -> totals.merge(type.name(), amount.longValue(),
+                (a, b) -> a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b));
         emeralds += gems;
         if (added > 0) contributions.put(id, Expansion.sum(getPlayerPoints(id), added));
         totalPoints = next;
         // Synchronous main-thread operation. No inventory mutations until persistence succeeds.
         if (!saveFund()) {
+            totals.clear();
+            totals.putAll(previousTotals);
             emeralds -= gems;
             totalPoints = previousTotal;
             if (before == null) contributions.remove(id);
@@ -155,7 +185,7 @@ public final class FundService {
             rest.setAmount(rest.getAmount() - pick.amount());
             inventory.setItem(slot, rest.getAmount() == 0 ? null : rest);
         });
-        return new DepositResult(true, count, added, gems, boost.duration(emeralds - gems) - boost.duration(emeralds));
+        return new DepositResult(true, count, added, gems, boost.duration(emeralds - gems) - boost.duration(emeralds), quote.reduced());
     }
 
     public double getTotalPoints() { return totalPoints; }
@@ -171,6 +201,8 @@ public final class FundService {
         Map<UUID, Double> previousContributions = new LinkedHashMap<>(contributions);
         double previousTotal = totalPoints;
         long previousEmeralds = emeralds;
+        var previousTotals = new LinkedHashMap<>(totals);
+        totals.clear();
         emeralds = 0;
         contributions.clear();
         totalPoints = 0;
@@ -178,6 +210,7 @@ public final class FundService {
             round++;
             return true;
         }
+        totals.putAll(previousTotals);
         emeralds = previousEmeralds;
         contributions.putAll(previousContributions);
         totalPoints = previousTotal;
@@ -186,6 +219,7 @@ public final class FundService {
 
     private boolean saveFund() {
         YamlConfiguration data = new YamlConfiguration();
+        totals.forEach((key, count) -> data.set("material-counts." + key, count));
         data.set("emeralds", emeralds);
         data.set("total-points", totalPoints);
         for (Map.Entry<UUID, Double> entry : contributions.entrySet()) {
@@ -208,9 +242,9 @@ public final class FundService {
         }
     }
 
-    public record DepositResult(boolean success, int amount, double points, int gems, int savedSeconds) {
+    public record DepositResult(boolean success, int amount, double points, int gems, int savedSeconds, int reduced) {
         private DepositResult(boolean success, int amount, double points) {
-            this(success, amount, points, 0, 0);
+            this(success, amount, points, 0, 0, 0);
         }
         static final DepositResult FULL = new DepositResult(false, -6, 0);
         static final DepositResult CHANGED = new DepositResult(false, -4, 0);
@@ -219,6 +253,7 @@ public final class FundService {
         String message() {
             if (success) return "§aWpłacono " + amount + " szt."
                     + (points > 0 ? "  §b+" + Expansion.format(points) + " pkt" : "")
+                    + (reduced > 0 ? "  §ePo obniżonej stawce: " + reduced + " szt." : "")
                     + (gems > 0 ? "  §aSzmaragdy: +" + gems + "  §eSkrócenie: " + savedSeconds + " s" : "");
             return switch (amount) {
                 case -1 -> "§cWeź przedmiot do głównej ręki.";

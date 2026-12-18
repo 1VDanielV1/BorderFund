@@ -17,7 +17,7 @@ final class PricingMigration {
             // Read the file without Bukkit defaults, which would mask a missing version.
             config.load(file);
             int version = config.getInt("contributions.pricing-version", 1);
-            if (version >= 3) return;
+            if (version >= 4) return;
             String path = "contributions.item-values.";
             var defaults = plugin.getConfig().getDefaults();
             if (version < 2) {
@@ -37,15 +37,25 @@ final class PricingMigration {
                 config.set("border.minimum-expansion-seconds", Math.min(600, config.getInt("border.expansion-seconds") / 3));
                 config.set("border.emeralds-per-second", 8);
             }
-            // Only replace the previous factory prices. Keep custom and disabled materials.
-            Map.of("COPPER_INGOT", 0.004, "IRON_INGOT", 0.002,
-                    "GOLD_INGOT", 0.008, "DIAMOND", 2.0, "ANCIENT_DEBRIS", 6.0,
-                    "NETHERITE_INGOT", 24.032).forEach((key, old) -> {
-                if (config.getDouble(path + key) == old) {
-                    config.set(path + key, defaults.getDouble(path + key));
-                }
-            });
-            config.set("contributions.pricing-version", 3);
+            if (version < 3) {
+                // Only replace the previous factory prices. Keep custom and disabled materials.
+                Map.of("COPPER_INGOT", 0.004, "IRON_INGOT", 0.002,
+                        "GOLD_INGOT", 0.008, "DIAMOND", 2.0, "ANCIENT_DEBRIS", 6.0,
+                        "NETHERITE_INGOT", 24.032).forEach((key, old) -> {
+                    if (config.getDouble(path + key) == old) {
+                        config.set(path + key, defaults.getDouble(path + key));
+                    }
+                });
+            }
+            String thresholds = "contributions.thresholds";
+            for (String material : defaults.getConfigurationSection(thresholds).getKeys(false)) {
+                String key = thresholds + "." + material;
+                if (!config.contains(key)) config.set(key, defaults.getLong(key));
+            }
+            for (String key : List.of("contributions.default-threshold", "contributions.overflow-percent")) {
+                if (!config.contains(key)) config.set(key, defaults.getInt(key));
+            }
+            config.set("contributions.pricing-version", 4);
             File backup = File.createTempFile("config-v" + version + "-", ".yml.bak", plugin.getDataFolder());
             Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             File temp = new File(plugin.getDataFolder(), "config.yml.tmp");

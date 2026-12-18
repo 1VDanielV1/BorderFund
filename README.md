@@ -14,16 +14,22 @@ Otwórz `/bf menu` (działa też `/bf values`). Pierwsze 36 pól to depozyt. Wł
 
 Sprawdź podsumowanie pod ikoną leja, odłóż przedmioty z kursora i kliknij zielony przycisk. Czerwony barwnik zwraca przedmioty do ekwipunku. Zamknięcie okna zwraca niezatwierdzony depozyt, a przy braku miejsca nadmiar wypada obok gracza. Przy przekroczeniu limitu zmniejsz wpłatę. Możesz też wpisać `/bf deposit [liczba]`.
 
-| Materiał | Punkty za sztukę | Kratki na stronę za 64 szt. | Przyrost średnicy za 128 szt. |
-| --- | ---: | ---: | ---: |
-| Sztabka miedzi | 0,03125 | 2 | 8 |
-| Sztabka żelaza | 0,0625 | 4 | 16 |
-| Sztabka złota | 0,125 | 8 | 32 |
-| Diament | 0,5 | 32 | 128 |
-| Pradawne zgliszcza | 0,75 | 48 | 192 |
-| Sztabka netherytu | 3,5 | 224 | 896 |
+## Progi opłacalności
 
-Przy domyślnych ustawieniach 1 punkt przesuwa każdą ścianę o 1 kratkę. Na przykład 32 sztabki miedzi, 16 żelaza lub 8 złota dają po 1 punkcie. Wartość sztabki netherytu odpowiada sumie wartości czterech pradawnych zgliszcz i czterech sztabek złota.
+Każdy materiał ma osobny licznik wspólny dla wszystkich graczy w danej zbiórce. Po przekroczeniu progu kolejne sztuki dają 10% podstawowej wartości. Zebrane wcześniej punkty pozostają bez zmian. Przy domyślnych ustawieniach 1 punkt przesuwa każdą ścianę o 1 kratkę.
+
+| Materiał | Pełna stawka do | Punkty za sztukę | Kratki na stronę za 64 szt. przed progiem | Po progu |
+| --- | ---: | ---: | ---: | ---: |
+| Miedź | 4096 | 0,03125 | 2 | 0,2 |
+| Żelazo | 2048 | 0,0625 | 4 | 0,4 |
+| Złoto | 1024 | 0,125 | 8 | 0,8 |
+| Diament | 512 | 0,5 | 32 | 3,2 |
+| Pradawne zgliszcza | 256 | 0,75 | 48 | 4,8 |
+| Sztabka netherytu | 64 | 3,5 | 224 | 22,4 |
+
+Jeśli gracze oddali 500 diamentów, następny stos daje 12 × 0,5 + 52 × 0,05 = 8,6 pkt. Podział na stosy, graczy i komendy niczego nie zmienia. W menu najedź na materiał, aby zobaczyć liczbę sztuk pozostałych po pełnej stawce. Jeśli inna wpłata zmieni wycenę otwartego depozytu, sprawdź nową kwotę i potwierdź ponownie.
+
+W config.yml ustaw dodatnie liczby sztuk w `contributions.thresholds`. Dodatkowe materiały bez wpisu korzystają z `contributions.default-threshold` (512). Wspólny procent po progu określa `contributions.overflow-percent` (1–100). Liczniki zapisują się w fund.yml i zerują przy udanym starcie wydarzenia lub anulowaniu zbiórki. Przy pierwszej aktualizacji z poprzedniej wersji istniejące punkty zostają, a liczniki zaczynają od zera, ponieważ wcześniejsze zapisy nie zawierają ilości materiałów.
 
 Szmaragdy służą wyłącznie do przyspieszania rozszerzania. Każde 8 sztuk we wspólnej puli skraca je o sekundę. Reszta przechodzi na następną wpłatę w tej samej zbiórce. Przy 4800 sztukach granica rośnie przez 20 minut, przy 9600 przez 10 minut. Same szmaragdy nie wystarczą do startu.
 

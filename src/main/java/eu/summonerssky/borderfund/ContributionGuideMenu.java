@@ -39,6 +39,7 @@ public final class ContributionGuideMenu implements Listener {
         final Inventory inventory;
         long round;
         int offset;
+        FundService.Quote displayed;
         boolean refreshPending;
         boolean closed;
 
@@ -89,6 +90,9 @@ public final class ContributionGuideMenu implements Listener {
         double rate = events.rate();
         Boost boost = fund.boost();
         long gems = fund.emeralds();
+        var picks = basket.contents();
+        var quote = fund.quote(picks);
+        basket.displayed = quote;
         // Keep every control slot occupied so vanilla shift-clicks only fill storage.
         ItemStack pane = icon(Material.GRAY_STAINED_GLASS_PANE, " ");
         for (int i = STORAGE; i < gui.getSize(); i++) gui.setItem(i, pane);
@@ -99,12 +103,21 @@ public final class ContributionGuideMenu implements Listener {
                         "§f" + boost.cost() + " szt. §7skraca rozszerzanie o §e1 s",
                         "§7Pozostały limit: §a" + Math.max(0, boost.capacity() - gems) + " szt."));
             } else {
-                double price = fund.price(type);
+                Threshold rule = fund.threshold(type);
+                long used = fund.contributed(type);
                 int stack = type.getMaxStackSize();
+                double stackPoints = rule.points(used, stack).doubleValue();
+                int selected = quote.amounts().getOrDefault(type, 0);
+                int excess = rule.reduced(used, selected);
                 gui.setItem(STORAGE + i, icon(type, null,
-                        "§71 szt.  §b" + format(price) + " pkt  §a+" + format(price * rate / 2) + " na stronę",
-                        "§7" + stack + " szt.  §b" + format(price * stack) + " pkt  §a+" + format(price * rate * stack / 2) + " na stronę",
-                        "§7Przyrost średnicy za stos: §f+" + format(price * rate * stack)));
+                        "§7Wpłacono: §f" + used + " §8• §7Próg: §f" + rule.limit(),
+                        "§7Pełna stawka: §b" + format(rule.price()) + " pkt/szt. §7• zostało §a" + rule.remaining(used),
+                        "§7Po progu: §e" + rule.percent() + "% §7• §e"
+                                + format(rule.points(rule.limit(), 1).doubleValue()) + " pkt/szt.",
+                        "§7Kolejne " + stack + " szt.: §b" + format(stackPoints) + " pkt  §a+"
+                                + format(stackPoints * rate / 2) + " na stronę",
+                        "§7W depozycie: §a" + (selected - excess) + " pełnych §7+ §e" + excess + " po progu",
+                        "§7Wartość w depozycie: §b" + format(rule.points(used, selected).doubleValue()) + " pkt"));
             }
         }
         if (basket.offset > 0) gui.setItem(45, icon(Material.ARROW, "§fPoprzednia strona"));
@@ -121,8 +134,7 @@ public final class ContributionGuideMenu implements Listener {
                 "§7Szmaragdy: §a" + gems + "/" + boost.capacity(),
                 "§7Rozszerzanie: §e" + boost.time(gems),
                 "§7Minimum: §e" + boost.time(boost.capacity())));
-        var picks = basket.contents();
-        double points = fund.points(picks);
+        double points = quote.points();
         long after = gems + fund.gems(picks);
         Expansion preview = events.preview();
         String warning = null;
@@ -134,6 +146,7 @@ public final class ContributionGuideMenu implements Listener {
         int count = picks.values().stream().mapToInt(FundService.Pick::amount).sum();
         gui.setItem(49, icon(Material.HOPPER, "§bDepozyt §8• §f" + count + " szt.",
                 "§7Punkty: §b+" + format(points),
+                "§7Po obniżonej stawce: §e" + quote.reduced() + " szt.",
                 "§7Na każdą stronę: §a+" + format(points * rate / 2) + " kratek",
                 "§7Średnica: §a+" + format(points * rate) + " kratek",
                 "§7Szmaragdy: §a+" + (after - gems),
@@ -220,7 +233,9 @@ public final class ContributionGuideMenu implements Listener {
             } else if (!basket.refreshPending) {
                 var picks = basket.contents();
                 if (picks.isEmpty()) player.sendMessage("§eWłóż materiały do górnych rzędów.");
-                else player.sendMessage(fund.deposit(player, basket.inventory, picks, basket.round).message());
+                else if (!fund.quote(picks).equals(basket.displayed)) {
+                    player.sendMessage("§eWycena uległa zmianie. Sprawdź podsumowanie i zatwierdź ponownie.");
+                } else player.sendMessage(fund.deposit(player, basket.inventory, picks, basket.round).message());
             }
         } else return;
         render(basket);
