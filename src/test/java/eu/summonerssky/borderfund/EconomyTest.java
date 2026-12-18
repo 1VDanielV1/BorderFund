@@ -48,34 +48,39 @@ public class EconomyTest {
         double copper = prices.get("COPPER_INGOT");
         double iron = prices.get("IRON_INGOT");
         double gold = prices.get("GOLD_INGOT");
-        check(copper * 32 == 1 && iron * 16 == 1 && gold * 8 == 1);
+        check(copper * 64 == 4 && iron * 64 == 6 && gold * 64 == 12);
         check(prices.get("NETHERITE_INGOT") == 4 * (gold + prices.get("ANCIENT_DEBRIS")));
         check(prices.size() == 6);
         check(limits.keySet().equals(prices.keySet()));
-        check(config.contains("  overflow-percent: 10"));
+        check(config.contains("  overflow-percent: 20"));
         prices.forEach((name, price) -> {
-            Threshold rule = new Threshold(price, limits.get(name), 10);
+            Threshold rule = new Threshold(price, limits.get(name), 20);
             check(rule.points(0, 64).doubleValue() == price * 64);
-            check(rule.points(rule.limit(), 64).doubleValue() == price * 64 / 10);
+            check(rule.points(rule.limit(), 64).doubleValue() == price * 64 / 5);
             check(rule.reduced(rule.limit() - 3, 64) == 61);
+            check(border.growth(rule.points(0, 128).doubleValue()) < 1000);
         });
         double previous = 0;
         for (double price : prices.values()) {
             check(price > previous);
-            check(border.growth(price * 128) < 1000);
             previous = price;
         }
-        check(border.growth(64 * (copper + iron + gold)) == 28);
-        check(border.growth(13 * copper) == 0.8125);
+        check(border.growth(64 * (copper + iron + gold)) == 44);
+        check(border.growth(13 * copper) == 1.625);
+        check(prices.entrySet().stream().mapToDouble(e -> e.getValue() * limits.get(e.getKey())).sum() == 1456);
+        Threshold ironRule = new Threshold(iron, limits.get("IRON_INGOT"), 20);
+        check(ironRule.points(0, 6400).doubleValue() == 273.6);
+        Threshold netherite = new Threshold(prices.get("NETHERITE_INGOT"), limits.get("NETHERITE_INGOT"), 20);
+        check(border.growth(netherite.points(0, 128).doubleValue()) == 652.8);
     }
 
     @org.junit.jupiter.api.Test
     void splitPaymentsHaveNoAdvantage() {
-        var diamonds = new Threshold(0.5, 512, 10);
-        check(diamonds.points(0, 512).doubleValue() == 256);
-        check(diamonds.points(511, 1).doubleValue() == 0.5);
-        check(diamonds.points(512, 1).doubleValue() == 0.05);
-        check(diamonds.points(500, 64).doubleValue() == 8.6);
+        var diamonds = new Threshold(0.625, 512, 20);
+        check(diamonds.points(0, 512).doubleValue() == 320);
+        check(diamonds.points(511, 1).doubleValue() == 0.625);
+        check(diamonds.points(512, 1).doubleValue() == 0.125);
+        check(diamonds.points(500, 64).doubleValue() == 14);
         check(diamonds.reduced(500, 64) == 52);
         check(diamonds.remaining(9999) == 0);
         for (int split = 0; split <= 1024; split++) {

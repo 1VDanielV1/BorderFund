@@ -4,15 +4,15 @@ storage:
   file: fund.yml
 
 contributions:
-  pricing-version: 4
+  pricing-version: 5
   # Points per plain item. 1 point = 2 blocks of diameter by default.
   item-values:
-    COPPER_INGOT: 0.03125
-    IRON_INGOT: 0.0625
-    GOLD_INGOT: 0.125
-    DIAMOND: 0.5
-    ANCIENT_DEBRIS: 0.75
-    NETHERITE_INGOT: 3.5
+    COPPER_INGOT: 0.0625
+    IRON_INGOT: 0.09375
+    GOLD_INGOT: 0.1875
+    DIAMOND: 0.625
+    ANCIENT_DEBRIS: 0.875
+    NETHERITE_INGOT: 4.25
   # Full-price units per material across all players in one collection.
   thresholds:
     COPPER_INGOT: 4096
@@ -22,7 +22,7 @@ contributions:
     ANCIENT_DEBRIS: 256
     NETHERITE_INGOT: 64
   default-threshold: 512
-  overflow-percent: 10
+  overflow-percent: 20
   minimum-deposit: 1
 
 border:

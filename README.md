@@ -18,20 +18,20 @@ Sprawdź podsumowanie pod ikoną leja, odłóż przedmioty z kursora i kliknij z
 
 ## Progi opłacalności
 
-Każdy materiał ma osobny licznik wspólny dla wszystkich graczy w danej zbiórce. Po przekroczeniu progu kolejne sztuki dają 10% podstawowej wartości. Zebrane wcześniej punkty pozostają bez zmian. Przy domyślnych ustawieniach 1 punkt przesuwa każdą ścianę o 1 kratkę.
+Każdy materiał ma osobny licznik wspólny dla wszystkich graczy w danej zbiórce. Po przekroczeniu progu kolejne sztuki dają 20% podstawowej wartości. Zebrane wcześniej punkty pozostają bez zmian. Przy domyślnych ustawieniach 1 punkt przesuwa każdą ścianę o 1 kratkę.
 
 | Materiał | Pełna stawka do | Punkty za sztukę | Kratki na stronę za 64 szt. przed progiem | Po progu |
 | --- | ---: | ---: | ---: | ---: |
-| Miedź | 4096 | 0,03125 | 2 | 0,2 |
-| Żelazo | 2048 | 0,0625 | 4 | 0,4 |
-| Złoto | 1024 | 0,125 | 8 | 0,8 |
-| Diament | 512 | 0,5 | 32 | 3,2 |
-| Pradawne zgliszcza | 256 | 0,75 | 48 | 4,8 |
-| Sztabka netherytu | 64 | 3,5 | 224 | 22,4 |
+| Miedź | 4096 | 0,0625 | 4 | 0,8 |
+| Żelazo | 2048 | 0,09375 | 6 | 1,2 |
+| Złoto | 1024 | 0,1875 | 12 | 2,4 |
+| Diament | 512 | 0,625 | 40 | 8 |
+| Pradawne zgliszcza | 256 | 0,875 | 56 | 11,2 |
+| Sztabka netherytu | 64 | 4,25 | 272 | 54,4 |
 
-Jeśli gracze oddali 500 diamentów, następny stos daje 12 × 0,5 + 52 × 0,05 = 8,6 pkt. Podział na stosy, graczy i komendy niczego nie zmienia. W menu najedź na materiał, aby zobaczyć liczbę sztuk pozostałych po pełnej stawce. Jeśli inna wpłata zmieni wycenę otwartego depozytu, sprawdź nową kwotę i potwierdź ponownie.
+Jeśli gracze oddali 500 diamentów, następny stos daje 12 × 0,625 + 52 × 0,125 = 14 pkt. Podział na stosy, graczy i komendy niczego nie zmienia. W menu najedź na materiał, aby zobaczyć liczbę sztuk pozostałych po pełnej stawce. Jeśli inna wpłata zmieni wycenę otwartego depozytu, sprawdź nową kwotę i potwierdź ponownie.
 
-W config.yml ustaw dodatnie liczby sztuk w `contributions.thresholds`. Dodatkowe materiały bez wpisu korzystają z `contributions.default-threshold` (512). Wspólny procent po progu określa `contributions.overflow-percent` (1–100). Liczniki zapisują się w fund.yml i zerują przy udanym starcie wydarzenia lub anulowaniu zbiórki. Przy pierwszej aktualizacji z poprzedniej wersji istniejące punkty zostają, a liczniki zaczynają od zera, ponieważ wcześniejsze zapisy nie zawierają ilości materiałów.
+W config.yml ustaw dodatnie liczby sztuk w `contributions.thresholds`. Dodatkowe materiały bez wpisu korzystają z `contributions.default-threshold` (512). Wspólny procent po progu określa `contributions.overflow-percent` (1–100). Liczniki zapisują się w fund.yml i zerują przy udanym starcie wydarzenia lub anulowaniu zbiórki. Aktualizacja do 0.5.2 zachowuje zapisane punkty i liczniki. Nowa wycena dotyczy kolejnych wpłat. Plugin zastępuje stawki zgodne z poprzednimi domyślnymi, w tym 10% za nadwyżkę. Pozostałe wartości administratora zostają zachowane.
 
 Szmaragdy służą wyłącznie do przyspieszania rozszerzania. Każde 8 sztuk we wspólnej puli skraca je o sekundę. Reszta przechodzi na następną wpłatę w tej samej zbiórce. Przy 4800 sztukach granica rośnie przez 20 minut, przy 9600 przez 10 minut. Same szmaragdy nie wystarczą do startu.
 

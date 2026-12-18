@@ -17,7 +17,7 @@ final class PricingMigration {
             // Read the file without Bukkit defaults, which would mask a missing version.
             config.load(file);
             int version = config.getInt("contributions.pricing-version", 1);
-            if (version >= 4) return;
+            if (version >= 5) return;
             String path = "contributions.item-values.";
             var defaults = plugin.getConfig().getDefaults();
             if (version < 2) {
@@ -55,7 +55,18 @@ final class PricingMigration {
             for (String key : List.of("contributions.default-threshold", "contributions.overflow-percent")) {
                 if (!config.contains(key)) config.set(key, defaults.getInt(key));
             }
-            config.set("contributions.pricing-version", 4);
+            if (version >= 3) {
+                Map.of("COPPER_INGOT", 0.03125, "IRON_INGOT", 0.0625,
+                        "GOLD_INGOT", 0.125, "DIAMOND", 0.5, "ANCIENT_DEBRIS", 0.75,
+                        "NETHERITE_INGOT", 3.5).forEach((key, old) -> {
+                    if (config.getDouble(path + key) == old) {
+                        config.set(path + key, defaults.getDouble(path + key));
+                    }
+                });
+            }
+            String overflow = "contributions.overflow-percent";
+            if (config.getInt(overflow) == 10) config.set(overflow, defaults.getInt(overflow));
+            config.set("contributions.pricing-version", 5);
             File backup = File.createTempFile("config-v" + version + "-", ".yml.bak", plugin.getDataFolder());
             Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             File temp = new File(plugin.getDataFolder(), "config.yml.tmp");
