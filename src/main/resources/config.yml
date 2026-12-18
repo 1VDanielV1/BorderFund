@@ -1,0 +1,5 @@
+# BorderFund configuration
+# Values and item weights will be introduced with the contribution system.
+
+settings:
+  language: pl_PL
