@@ -24,6 +24,7 @@ public final class BorderEventService {
     private double originalSize;
     private double targetSize;
     private long phaseEndsAt;
+    private long holdSeconds;
     private Phase phase;
 
     public BorderEventService(BorderFundPlugin plugin) {
@@ -45,7 +46,11 @@ public final class BorderEventService {
 
     boolean active() { return phase != null; }
 
-    public void start(CommandSender sender) {
+    long defaultHoldSeconds() {
+        return seconds("border.hold-seconds", 3600);
+    }
+
+    public void start(CommandSender sender, long requestedHoldSeconds) {
         if (phase != null) {
             sender.sendMessage("§cWydarzenie BorderFund już trwa.");
             return;
@@ -72,6 +77,7 @@ public final class BorderEventService {
 
         FundService fund = plugin.getFundService();
         int duration = fund.boost().duration(fund.emeralds());
+        holdSeconds = requestedHoldSeconds;
         phase = Phase.EXPANDING;
         phaseEndsAt = System.currentTimeMillis() + duration * 1000L;
         if (!saveEvent()) {
@@ -92,7 +98,8 @@ public final class BorderEventService {
                 + format(originalSize) + " do " + format(targetSize) + " przez "
                 + duration + " s. Wpłacony fundusz: "
                 + format(points) + " pkt.");
-        Bukkit.broadcastMessage("§8[§bBorderFund§8] §aRozpoczęło się wydarzenie! Granica będzie rosnąć przez " + duration + " s.");
+        Bukkit.broadcastMessage("§8[§bBorderFund§8] §aRozpoczęło się wydarzenie! Granica będzie rosnąć przez " + HoldTime.display(duration)
+                + ", a następnie pozostanie powiększona przez " + HoldTime.display(holdSeconds) + ".");
     }
 
     public void resume() {
@@ -105,6 +112,8 @@ public final class BorderEventService {
             originalSize = data.getDouble("original-size");
             targetSize = data.getDouble("target-size");
             phaseEndsAt = data.getLong("phase-ends-at");
+            holdSeconds = data.getLong("hold-seconds", defaultHoldSeconds());
+            if (holdSeconds < 1) throw new IllegalStateException("Invalid hold duration");
             if (world == null || !validSize(originalSize) || !validSize(targetSize) || phaseEndsAt <= 0) {
                 throw new IllegalStateException("Invalid saved event data");
             }
@@ -133,7 +142,7 @@ public final class BorderEventService {
             if (phase == Phase.EXPANDING) {
                 world.getWorldBorder().setSize(targetSize);
                 phase = Phase.HOLDING;
-                phaseEndsAt += seconds("border.hold-seconds", 3600) * 1000L;
+                phaseEndsAt += holdSeconds * 1000L;
                 if (!saveEvent()) throw new IllegalStateException("Could not save recovered hold phase");
             } else if (phase == Phase.HOLDING) {
                 phase = Phase.SHRINKING;
@@ -152,7 +161,7 @@ public final class BorderEventService {
         if (phase == Phase.EXPANDING) {
             world.getWorldBorder().setSize(targetSize);
             phase = Phase.HOLDING;
-            phaseEndsAt += seconds("border.hold-seconds", 3600) * 1000L;
+            phaseEndsAt = System.currentTimeMillis() + holdSeconds * 1000L;
             if (!saveEvent()) plugin.getLogger().severe("Could not save BorderFund hold phase.");
             scheduleTransition();
         } else if (phase == Phase.HOLDING) {
@@ -176,7 +185,12 @@ public final class BorderEventService {
     private void scheduleTransition() {
         if (transitionTask != null) transitionTask.cancel();
         long delay = Math.max(1, (phaseEndsAt - System.currentTimeMillis() + 49) / 50);
-        transitionTask = Bukkit.getScheduler().runTaskLater(plugin, this::advancePhase, delay);
+        // Recheck long holds against wall time so low TPS does not stretch a 24h event.
+        if (phase == Phase.HOLDING && delay > 600) {
+            transitionTask = Bukkit.getScheduler().runTaskLater(plugin, this::scheduleTransition, 600);
+        } else {
+            transitionTask = Bukkit.getScheduler().runTaskLater(plugin, this::advancePhase, delay);
+        }
     }
 
     public void cancel(CommandSender sender) {
@@ -208,7 +222,8 @@ public final class BorderEventService {
         }
         long secondsLeft = Math.max(0, (phaseEndsAt - System.currentTimeMillis() + 999) / 1000);
         sender.sendMessage("§bBorderFund §7| Etap: §f" + phase
-                + " §7| Pozostały czas etapu: §f" + secondsLeft + " s"
+                + " §7| Pozostały czas etapu: §f" + HoldTime.display(secondsLeft)
+                + " §7| Utrzymanie: §f" + HoldTime.display(holdSeconds)
                 + " §7| Cel: §f" + format(targetSize));
     }
 
@@ -229,6 +244,7 @@ public final class BorderEventService {
         data.set("original-size", originalSize);
         data.set("target-size", targetSize);
         data.set("phase-ends-at", phaseEndsAt);
+        data.set("hold-seconds", holdSeconds);
         try {
             if (!plugin.getDataFolder().exists() && !plugin.getDataFolder().mkdirs()) {
                 throw new IOException("Could not create plugin data directory");

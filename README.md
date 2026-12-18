@@ -37,11 +37,17 @@ Szmaragdy służą wyłącznie do przyspieszania rozszerzania. Każde 8 sztuk we
 
 - `/bf balance` pokazuje wkład punktowy, przyrost średnicy i zasięgu na stronę oraz czas rozszerzania.
 - `/bf top` pokazuje ranking punktowy bez szmaragdów.
-- `/bf admin start` zużywa obie pule. Wpłaty podczas wydarzenia finansują następną rundę.
+- `/bf admin start [czas]` zużywa obie pule. Wpłaty podczas wydarzenia finansują następną rundę.
 - `/bf admin status` pokazuje fazę i czas do jej końca.
 - `/bf admin cancel` zeruje obie pule również podczas zbiórki. Aktywna granica płynnie wraca do rozmiaru bazowego.
 
 Komendy administratora wymagają `borderfund.admin` (domyślnie OP). Aliasy to `/borderfund`, `/bfund` i `/bf`.
+
+## Czas wydarzenia
+
+`/bf admin start 24H` utrzymuje pełną średnicę przez 24 godziny po zakończeniu rozszerzania. Potem rozpoczyna się płynny powrót. Czas obowiązuje tylko dla tego wydarzenia i jest zapisywany w `event.yml`. Czas wyłączenia serwera wlicza się do harmonogramu.
+
+Podaj dodatnią liczbę całkowitą i jednostkę bez spacji. Obsługiwane są sekundy (`30s`), minuty (`10m`), godziny (`12h`) i dni (`2d`). Wielkość liter jest dowolna. Bez argumentu `/bf admin start` używa `border.hold-seconds` (domyślnie 3600 sekund). Błędny czas przerywa start przed pobraniem wpłat.
 
 ## Ustawienia
 

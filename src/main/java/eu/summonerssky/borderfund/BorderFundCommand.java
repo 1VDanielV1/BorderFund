@@ -26,7 +26,7 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             sender.sendMessage(color("&bBorderFund &7— /" + label + " deposit [ilość], balance, top, menu"));
-            if (sender.hasPermission("borderfund.admin")) sender.sendMessage(color("&7Admin: /" + label + " admin start|status|cancel"));
+            if (sender.hasPermission("borderfund.admin")) sender.sendMessage(color("&7Admin: /" + label + " admin start [czas] | status | cancel"));
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -50,6 +50,9 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("admin")
                 && sender.hasPermission("borderfund.admin")) {
             options.addAll(List.of("start", "status", "cancel"));
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("admin")
+                && args[1].equalsIgnoreCase("start") && sender.hasPermission("borderfund.admin")) {
+            options.addAll(List.of("10m", "30m", "1h", "6h", "12h", "24h", "2d"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("deposit")) {
             if (sender instanceof Player player) {
                 var item = player.getInventory().getItemInMainHand();
@@ -135,11 +138,27 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            sender.sendMessage(color("&7Użycie: /borderfund admin start|status|cancel"));
+            sender.sendMessage(color("&7Użycie: /borderfund admin start [czas] | status | cancel"));
             return;
         }
         switch (args[1].toLowerCase(Locale.ROOT)) {
-            case "start" -> plugin.getBorderEventService().start(sender);
+            case "start" -> {
+                if (args.length > 3) {
+                    sender.sendMessage("§cPodaj czas bez spacji, np. /bf admin start 24h.");
+                    return;
+                }
+                var events = plugin.getBorderEventService();
+                long hold = events.defaultHoldSeconds();
+                if (args.length == 3) {
+                    try {
+                        hold = HoldTime.parse(args[2]);
+                    } catch (IllegalArgumentException invalid) {
+                        sender.sendMessage("§cPodaj dodatnią liczbę całkowitą z jednostką s, m, h lub d, np. 10m, 12h albo 24H.");
+                        return;
+                    }
+                }
+                events.start(sender, hold);
+            }
             case "status" -> plugin.getBorderEventService().sendStatus(sender);
             case "cancel" -> plugin.getBorderEventService().cancel(sender);
             default -> sender.sendMessage(color("&cNieznana akcja administratora."));
