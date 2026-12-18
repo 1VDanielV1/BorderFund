@@ -7,7 +7,7 @@ description: Community-funded, timed World Border expansion events.
 commands:
   borderfund:
     description: BorderFund player and administration commands.
-    usage: /borderfund <deposit|balance|top|admin>
+    usage: /borderfund <deposit|balance|top|values|admin>
     aliases: [bfund, bf]
 permissions:
   borderfund.admin:
