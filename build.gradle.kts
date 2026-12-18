@@ -2,8 +2,8 @@ plugins {
     java
 }
 
-group = property("group") as String
-version = property("version") as String
+group = providers.gradleProperty("group").getOrElse("eu.summonerssky")
+version = providers.gradleProperty("pluginVersion").getOrElse("0.1.0-SNAPSHOT")
 
 repositories {
     maven {
@@ -26,7 +26,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(25)
 }
 
- tasks.processResources {
+tasks.processResources {
     filteringCharset = "UTF-8"
     filesMatching("plugin.yml") {
         expand("version" to project.version)
