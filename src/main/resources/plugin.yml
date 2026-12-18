@@ -1,0 +1,6 @@
+name: BorderFund
+version: '${version}'
+main: eu.summonerssky.borderfund.BorderFundPlugin
+api-version: '26.3'
+author: 1VDanielV1
+description: Community-funded, timed World Border expansion events.
