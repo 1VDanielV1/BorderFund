@@ -177,8 +177,14 @@ public final class BorderEventService {
             sender.sendMessage("§cNie można znaleźć świata wydarzenia.");
             return;
         }
+        // A cancelled event must never carry contributions into the next round.
+        // Clear and persist the fund before changing the event phase.
+        if (!plugin.getFundService().clearFund()) {
+            sender.sendMessage("§cNie udało się wyzerować funduszu. Anulowanie przerwano — spróbuj ponownie.");
+            return;
+        }
         beginShrinking();
-        sender.sendMessage("§eAnulowano wydarzenie. Granica zaczyna wracać do pierwotnego rozmiaru.");
+        sender.sendMessage("§eAnulowano wydarzenie. Fundusz został wyzerowany, a granica płynnie wraca do rozmiaru początkowego.");
     }
 
     public void sendStatus(CommandSender sender) {
