@@ -6,12 +6,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class BorderFundPlugin extends JavaPlugin {
     private FundService fundService;
     private BorderEventService borderEventService;
+    private ContributionGuideMenu contributionGuideMenu;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         fundService = new FundService(this);
         borderEventService = new BorderEventService(this);
+        contributionGuideMenu = new ContributionGuideMenu(this);
+        getServer().getPluginManager().registerEvents(contributionGuideMenu, this);
 
         PluginCommand command = getCommand("borderfund");
         if (command == null) {
@@ -19,7 +22,9 @@ public final class BorderFundPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        command.setExecutor(new BorderFundCommand(this));
+        BorderFundCommand handler = new BorderFundCommand(this);
+        command.setExecutor(handler);
+        command.setTabCompleter(handler);
 
         getServer().getScheduler().runTask(this, () -> borderEventService.resume());
         getLogger().info("BorderFund enabled.");
@@ -30,11 +35,7 @@ public final class BorderFundPlugin extends JavaPlugin {
         getLogger().info("BorderFund disabled. Any active event is saved for recovery.");
     }
 
-    public FundService getFundService() {
-        return fundService;
-    }
-
-    public BorderEventService getBorderEventService() {
-        return borderEventService;
-    }
+    public FundService getFundService() { return fundService; }
+    public BorderEventService getBorderEventService() { return borderEventService; }
+    public ContributionGuideMenu getContributionGuideMenu() { return contributionGuideMenu; }
 }
