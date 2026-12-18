@@ -2,7 +2,7 @@ package eu.summonerssky.borderfund;
 
 import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.World;
+import static eu.summonerssky.borderfund.Expansion.format;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -25,7 +25,7 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(color("&bBorderFund &7— /" + label + " deposit [ilość], balance, top, values"));
+            sender.sendMessage(color("&bBorderFund &7— /" + label + " deposit [ilość], balance, top, menu"));
             if (sender.hasPermission("borderfund.admin")) sender.sendMessage(color("&7Admin: /" + label + " admin start|status|cancel"));
             return true;
         }
@@ -33,7 +33,7 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
             case "deposit" -> deposit(sender, args);
             case "balance" -> balance(sender);
             case "top" -> top(sender);
-            case "values", "menu" -> values(sender);
+            case "menu", "values" -> menu(sender);
             case "admin" -> admin(sender, args);
             default -> sender.sendMessage(color("&cNieznana komenda. Użyj /" + label + "."));
         }
@@ -42,15 +42,24 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 0) return List.of();
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("deposit", "balance", "top", "values"));
+            options.addAll(List.of("deposit", "balance", "top", "menu"));
             if (sender.hasPermission("borderfund.admin")) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("admin")
                 && sender.hasPermission("borderfund.admin")) {
             options.addAll(List.of("start", "status", "cancel"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("deposit")) {
-            options.add("<ilość>");
+            if (sender instanceof Player player) {
+                var item = player.getInventory().getItemInMainHand();
+                if (plugin.getFundService().accepts(item)) {
+                    int min = Math.max(1, plugin.getConfig().getInt("contributions.minimum-deposit", 1));
+                    java.util.stream.IntStream.of(min, 8, 16, 32, item.getAmount())
+                            .filter(n -> n >= min && n <= item.getAmount()).distinct()
+                            .forEach(n -> options.add(Integer.toString(n)));
+                }
+            }
         }
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
         return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
@@ -69,18 +78,7 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
             return;
         }
         FundService.DepositResult result = plugin.getFundService().deposit(player, amount);
-        if (result.success()) {
-            player.sendMessage(color("&aWpłacono " + result.amount() + " przedmiotów. Fundusz otrzymał &b"
-                    + format(result.points()) + " pkt&a. Łącznie: &b" + format(plugin.getFundService().getTotalPoints()) + " pkt&a."));
-        } else {
-            String message = switch (result.amount()) {
-                case -1 -> "&cMusisz trzymać przedmiot w głównej ręce.";
-                case -2 -> "&cTen przedmiot nie jest akceptowany przez fundusz.";
-                case -3 -> "&cNie udało się zapisać wpłaty. Przedmioty zostały zwrócone.";
-                default -> "&cNieprawidłowa liczba przedmiotów.";
-            };
-            player.sendMessage(color(message));
-        }
+        player.sendMessage(result.message());
     }
 
     private void balance(CommandSender sender) {
@@ -90,28 +88,25 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(color("&7Twój wkład: &b" + format(plugin.getFundService().getPlayerPoints(player.getUniqueId())) + " pkt"));
         }
 
-        String worldName = plugin.getConfig().getString("border.world", "world");
-        World world = plugin.getServer().getWorld(worldName);
-        if (world == null) {
-            sender.sendMessage(color("&cNie można obliczyć powiększenia: świat '" + worldName + "' nie jest załadowany."));
+        var fund = plugin.getFundService();
+        Boost boost = fund.boost();
+        sender.sendMessage(color("&7Szmaragdy: &a" + fund.emeralds() + "/" + boost.capacity()
+                + " &7• Rozszerzanie: &e" + boost.time(fund.emeralds())
+                + " &7(zamiast " + boost.time(0) + ")"));
+        var events = plugin.getBorderEventService();
+        Expansion preview = events.preview();
+        if (preview == null) {
+            sender.sendMessage(color("&cŚwiat granicy nie jest załadowany."));
             return;
         }
-        double currentSize = world.getWorldBorder().getSize();
-        double maximum = plugin.getConfig().getDouble("border.maximum-size", 6000.0);
-        double blocksPerPoint = plugin.getConfig().getDouble("border.blocks-per-point", 2.0);
-        if (!Double.isFinite(maximum) || maximum < currentSize) maximum = currentSize;
-        if (!Double.isFinite(blocksPerPoint) || blocksPerPoint < 0) blocksPerPoint = 0;
-        double possibleIncrease = Math.min(points * blocksPerPoint, Math.max(0, maximum - currentSize));
-        double targetSize = currentSize + possibleIncrease;
-        sender.sendMessage(color("&7Obecny rozmiar borderu: &f" + format(currentSize) + " kratek"));
-        sender.sendMessage(color("&7Powiększenie z obecnego funduszu: &a+" + format(possibleIncrease) + " kratek"));
-        sender.sendMessage(color("&7Rozmiar po powiększeniu: &b" + format(targetSize) + " kratek &8(limit: " + format(maximum) + ")"));
-        if (possibleIncrease + 0.000001 < points * blocksPerPoint) {
-            sender.sendMessage(color("&eOsiągnięto limit maksymalnego rozmiaru granicy."));
-        }
+        double growth = preview.growth(points);
+        if (events.active()) sender.sendMessage(color("&eTrwa wydarzenie. Wpłaty dotyczą kolejnej rundy."));
+        sender.sendMessage(color("&7Średnica: &f" + format(preview.base()) + " → &b"
+                + format(Expansion.sum(preview.base(), growth)) + " &7(limit " + format(preview.maximum()) + ")"));
+        sender.sendMessage(color("&7Przyrost: &a+" + format(growth) + " kratek &7(+" + format(growth / 2) + " na stronę)"));
     }
 
-    private void values(CommandSender sender) {
+    private void menu(CommandSender sender) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(color("&cGUI może otworzyć tylko gracz."));
             return;
@@ -149,10 +144,6 @@ public final class BorderFundCommand implements CommandExecutor, TabCompleter {
             case "cancel" -> plugin.getBorderEventService().cancel(sender);
             default -> sender.sendMessage(color("&cNieznana akcja administratora."));
         }
-    }
-
-    private static String format(double value) {
-        return String.format(Locale.US, "%.1f", value);
     }
 
     private static String color(String text) {

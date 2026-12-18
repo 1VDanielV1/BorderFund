@@ -8,46 +8,36 @@ A Paper plugin for community-funded, temporary World Border expansion events.
 - Java: 25
 - Build system: Gradle (Kotlin DSL)
 
-## Commands
+## Zbiórka
 
-| Command | Description |
-| --- | --- |
-| `/borderfund deposit [amount]` | Deposit the held accepted item stack, or a chosen amount |
-| `/borderfund balance` | Show the global fund, personal contribution, and exact currently available border increase in blocks |
-| `/borderfund top` | Show the top ten contributors |
-| `/borderfund values` | Open the read-only material value GUI |
-| `/borderfund menu` | Alias for `values` |
-| `/borderfund admin start` | Start an event using the current fund |
-| `/borderfund admin status` | Show the active event phase and remaining phase time |
-| `/borderfund admin cancel` | Cancel an event, reset the fund, and smoothly return the border |
+Otwórz `/bf menu` (dawne `/bf values` nadal działa). Kliknij stos w ekwipunku, żeby go zaznaczyć lub odznaczyć. LPM na ikonie materiału wybiera wszystkie jego stosy, PPM usuwa je z koszyka. Skrzynia zaznacza wszystkie zwykłe materiały, także z paska szybkiego dostępu. Zbroja, druga ręka i przedmioty z własnymi metadanymi są pomijane.
 
-Tab completion is enabled for player and admin subcommands. The admin subcommands are suggested only to senders with `borderfund.admin`.
+Sprawdź koszyk pod ikoną leja. Zielony przycisk zatwierdza całą wpłatę. Zamknięcie okna pozostawia przedmioty w ekwipunku. Jeśli zabraknie miejsca na punkty lub szmaragdy, zmniejsz wpłatę. Do oddania części stosu służy `/bf deposit [liczba]`.
 
-Permission: `borderfund.admin` (operators by default).
+| Materiał | Punkty za sztukę | Przyrost średnicy |
+| --- | ---: | ---: |
+| Sztabka żelaza | 0,002 | 0,004 |
+| Sztabka miedzi | 0,004 | 0,008 |
+| Sztabka złota | 0,008 | 0,016 |
+| Diament | 2 | 4 |
+| Pradawne zgliszcza | 6 | 12 |
+| Sztabka netherytu | 24,032 | 48,064 |
 
-## GUI and border calculation
+Szmaragdy służą wyłącznie do przyspieszania rozszerzania. Każde 8 sztuk we wspólnej puli skraca je o sekundę. Reszta przechodzi na następną wpłatę w tej samej zbiórce. Przy 4800 sztukach granica rośnie przez 20 minut, przy 9600 przez 10 minut. Same szmaragdy nie wystarczą do startu.
 
-The `/borderfund values` GUI lists every configured accepted material. Each item shows its value in fund points and the equivalent World Border diameter increase per item and per 64-item stack. Values are read from `contributions.item-values`, so the menu updates automatically when the config changes and the server reloads the plugin.
+- `/bf balance` pokazuje wkład punktowy, przyrost średnicy i zasięgu na stronę oraz czas rozszerzania.
+- `/bf top` pokazuje ranking punktowy bez szmaragdów.
+- `/bf admin start` zużywa obie pule. Wpłaty podczas wydarzenia finansują następną rundę.
+- `/bf admin status` pokazuje fazę i czas do jej końca.
+- `/bf admin cancel` zeruje obie pule również podczas zbiórki. Aktywna granica płynnie wraca do rozmiaru bazowego.
 
-`/borderfund balance` reports the increase that the current community fund could actually apply to the currently loaded configured world's border. It applies `border.blocks-per-point` and the remaining capacity before `border.maximum-size`; therefore the displayed increase accounts for the hard cap. World Border size is its diameter, and the number shown is the diameter increase in blocks.
+Komendy administratora wymagają `borderfund.admin` (domyślnie OP). Aliasy to `/borderfund`, `/bfund` i `/bf`.
 
-## Economy and event configuration
+## Ustawienia
 
-Edit `plugins/BorderFund/config.yml`:
+W `plugins/BorderFund/config.yml` ustaw świat i limit średnicy. Początkowa średnica świata musi być mniejsza od `border.maximum-size` (domyślnie 6000). Przelicznik to 2 kratki średnicy za punkt. Ustawienia `border.expansion-seconds`, `border.minimum-expansion-seconds` i `border.emeralds-per-second` sterują przyspieszeniem. Utrzymanie trwa 3600 s, powrót 900 s.
 
-- `contributions.item-values`: fund points per item.
-- `border.blocks-per-point`: how many diameter blocks each fund point adds.
-- `border.maximum-size`: hard maximum border diameter.
-- `border.expansion-seconds`, `border.hold-seconds`, `border.contraction-seconds`: event timings.
-- `border.world`: world whose border is controlled.
-
-Emeralds have a deliberately low starting value because they can be farmed through villager trading. These are initial balancing values and should be tested on the actual server before being treated as final.
-
-## Event behavior
-
-- The border expands smoothly, remains at the target size, then contracts smoothly to its original diameter.
-- Active event phase, world, sizes and phase deadline are persisted in `event.yml` for restart recovery.
-- Cancelling an event clears the contribution fund before the smooth return begins.
+Przy aktualizacji starszej konfiguracji plugin tworzy kopię config-v1-*.yml.bak. Zmienia stare domyślne ceny i czas 600 s, zachowuje własne stawki pozostałych materiałów. Historyczne punkty pozostają w puli, ponieważ stare zapisy nie zawierają rodzaju przedmiotów. Stan wydarzenia zapisuje się w event.yml, a punkty i szmaragdy w fund.yml.
 
 ## Build
 

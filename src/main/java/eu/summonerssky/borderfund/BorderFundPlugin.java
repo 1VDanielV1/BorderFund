@@ -11,6 +11,7 @@ public final class BorderFundPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        PricingMigration.apply(this);
         fundService = new FundService(this);
         borderEventService = new BorderEventService(this);
         contributionGuideMenu = new ContributionGuideMenu(this);
@@ -32,6 +33,7 @@ public final class BorderFundPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (contributionGuideMenu != null) contributionGuideMenu.closeAll();
         getLogger().info("BorderFund disabled. Any active event is saved for recovery.");
     }
 

@@ -11,7 +11,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.Locale;
+import static eu.summonerssky.borderfund.Expansion.format;
 import java.util.logging.Level;
 
 public final class BorderEventService {
@@ -31,6 +31,20 @@ public final class BorderEventService {
         this.eventFile = new File(plugin.getDataFolder(), "event.yml");
     }
 
+    double rate() {
+        double rate = plugin.getConfig().getDouble("border.blocks-per-point", 2);
+        return Double.isFinite(rate) && rate > 0 ? rate : 0;
+    }
+
+    Expansion preview() {
+        World source = configuredWorld();
+        if (source == null) return null;
+        double base = phase == null ? source.getWorldBorder().getSize() : originalSize;
+        return new Expansion(base, plugin.getConfig().getDouble("border.maximum-size", 6000), rate());
+    }
+
+    boolean active() { return phase != null; }
+
     public void start(CommandSender sender) {
         if (phase != null) {
             sender.sendMessage("§cWydarzenie BorderFund już trwa.");
@@ -43,24 +57,23 @@ public final class BorderEventService {
         }
         double points = plugin.getFundService().getTotalPoints();
         if (points <= 0) {
-            sender.sendMessage("§cFundusz jest pusty. Gracze muszą najpierw wpłacić przedmioty.");
+            sender.sendMessage("§cBrak punktów na powiększenie granicy. Same szmaragdy skracają tylko czas.");
             return;
         }
 
         WorldBorder border = world.getWorldBorder();
-        originalSize = border.getSize();
-        double maximum = plugin.getConfig().getDouble("border.maximum-size", 6000.0);
-        double blocksPerPoint = plugin.getConfig().getDouble("border.blocks-per-point", 2.0);
-        if (!Double.isFinite(maximum) || maximum < originalSize) maximum = originalSize;
-        if (!Double.isFinite(blocksPerPoint) || blocksPerPoint <= 0) blocksPerPoint = 0;
-        targetSize = Math.min(maximum, originalSize + points * blocksPerPoint);
+        Expansion expansion = preview();
+        originalSize = expansion.base();
+        targetSize = Expansion.sum(originalSize, expansion.growth(points));
         if (!Double.isFinite(targetSize) || targetSize <= originalSize) {
             sender.sendMessage("§cZebrany fundusz nie pozwala zwiększyć granicy.");
             return;
         }
 
+        FundService fund = plugin.getFundService();
+        int duration = fund.boost().duration(fund.emeralds());
         phase = Phase.EXPANDING;
-        phaseEndsAt = System.currentTimeMillis() + seconds("border.expansion-seconds", 600) * 1000L;
+        phaseEndsAt = System.currentTimeMillis() + duration * 1000L;
         if (!saveEvent()) {
             phase = null;
             sender.sendMessage("§cNie udało się zapisać wydarzenia. Fundusz nie został zużyty.");
@@ -73,13 +86,13 @@ public final class BorderEventService {
             sender.sendMessage("§cNie udało się wyzerować funduszu. Wydarzenie nie zostało uruchomione.");
             return;
         }
-        border.setSize(targetSize, seconds("border.expansion-seconds", 600));
+        border.setSize(targetSize, duration);
         scheduleTransition();
         sender.sendMessage("§aRozpoczęto wydarzenie! Granica będzie płynnie rosnąć z "
                 + format(originalSize) + " do " + format(targetSize) + " przez "
-                + seconds("border.expansion-seconds", 600) + " s. Wpłacony fundusz: "
+                + duration + " s. Wpłacony fundusz: "
                 + format(points) + " pkt.");
-        Bukkit.broadcastMessage("§8[§bBorderFund§8] §aRozpoczęło się wydarzenie! World Border stopniowo się rozszerza.");
+        Bukkit.broadcastMessage("§8[§bBorderFund§8] §aRozpoczęło się wydarzenie! Granica będzie rosnąć przez " + duration + " s.");
     }
 
     public void resume() {
@@ -168,10 +181,11 @@ public final class BorderEventService {
 
     public void cancel(CommandSender sender) {
         if (phase == null) {
-            sender.sendMessage("§cNie ma aktywnego wydarzenia.");
+            sender.sendMessage(plugin.getFundService().clearFund()
+                    ? "§eZbiórka anulowana. Fundusz wyzerowano."
+                    : "§cNie udało się wyzerować funduszu.");
             return;
         }
-        if (transitionTask != null) transitionTask.cancel();
         if (world == null) world = configuredWorld();
         if (world == null) {
             sender.sendMessage("§cNie można znaleźć świata wydarzenia.");
@@ -183,7 +197,7 @@ public final class BorderEventService {
             sender.sendMessage("§cNie udało się wyzerować funduszu. Anulowanie przerwano — spróbuj ponownie.");
             return;
         }
-        beginShrinking();
+        if (phase != Phase.SHRINKING) beginShrinking();
         sender.sendMessage("§eAnulowano wydarzenie. Fundusz został wyzerowany, a granica płynnie wraca do rozmiaru początkowego.");
     }
 
@@ -246,7 +260,4 @@ public final class BorderEventService {
         return Double.isFinite(size) && size > 0;
     }
 
-    private static String format(double value) {
-        return String.format(Locale.US, "%.1f", value);
-    }
 }
