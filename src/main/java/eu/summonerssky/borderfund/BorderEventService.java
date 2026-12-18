@@ -95,8 +95,9 @@ public final class BorderEventService {
             if (world == null || !validSize(originalSize) || !validSize(targetSize) || phaseEndsAt <= 0) {
                 throw new IllegalStateException("Invalid saved event data");
             }
-            continueCurrentPhase();
-            plugin.getLogger().info("Resumed BorderFund event (" + phase + ") in " + world.getName() + ".");
+            recoverElapsedPhases();
+            if (phase != null) continueCurrentPhase();
+            if (phase != null) plugin.getLogger().info("Resumed BorderFund event (" + phase + ") in " + world.getName() + ".");
         } catch (Exception exception) {
             plugin.getLogger().log(Level.SEVERE, "Could not resume saved BorderFund event. Event data was preserved for inspection.", exception);
             phase = null;
@@ -105,28 +106,46 @@ public final class BorderEventService {
 
     private void continueCurrentPhase() {
         long remainingMillis = phaseEndsAt - System.currentTimeMillis();
-        WorldBorder border = world.getWorldBorder();
-        if (remainingMillis <= 0) {
-            advancePhase();
-            return;
-        }
         long remainingSeconds = Math.max(1, (remainingMillis + 999) / 1000);
+        WorldBorder border = world.getWorldBorder();
         if (phase == Phase.EXPANDING) border.setSize(targetSize, remainingSeconds);
         else if (phase == Phase.HOLDING) border.setSize(targetSize);
         else border.setSize(originalSize, remainingSeconds);
         scheduleTransition();
     }
 
+    private void recoverElapsedPhases() {
+        long now = System.currentTimeMillis();
+        while (phase != null && phaseEndsAt <= now) {
+            if (phase == Phase.EXPANDING) {
+                world.getWorldBorder().setSize(targetSize);
+                phase = Phase.HOLDING;
+                phaseEndsAt += seconds("border.hold-seconds", 3600) * 1000L;
+                if (!saveEvent()) throw new IllegalStateException("Could not save recovered hold phase");
+            } else if (phase == Phase.HOLDING) {
+                phase = Phase.SHRINKING;
+                long duration = seconds("border.contraction-seconds", 900);
+                phaseEndsAt += duration * 1000L;
+                world.getWorldBorder().setSize(originalSize, duration);
+                if (!saveEvent()) throw new IllegalStateException("Could not save recovered shrink phase");
+            } else {
+                world.getWorldBorder().setSize(originalSize);
+                finishEvent();
+            }
+        }
+    }
+
     private void advancePhase() {
         if (phase == Phase.EXPANDING) {
             world.getWorldBorder().setSize(targetSize);
             phase = Phase.HOLDING;
-            phaseEndsAt = System.currentTimeMillis() + seconds("border.hold-seconds", 3600) * 1000L;
-            saveEvent();
+            phaseEndsAt += seconds("border.hold-seconds", 3600) * 1000L;
+            if (!saveEvent()) plugin.getLogger().severe("Could not save BorderFund hold phase.");
             scheduleTransition();
         } else if (phase == Phase.HOLDING) {
             beginShrinking();
         } else if (phase == Phase.SHRINKING) {
+            world.getWorldBorder().setSize(originalSize);
             finishEvent();
         }
     }
@@ -135,7 +154,7 @@ public final class BorderEventService {
         phase = Phase.SHRINKING;
         long duration = seconds("border.contraction-seconds", 900);
         phaseEndsAt = System.currentTimeMillis() + duration * 1000L;
-        saveEvent();
+        if (!saveEvent()) plugin.getLogger().severe("Could not save BorderFund shrink phase.");
         world.getWorldBorder().setSize(originalSize, duration);
         scheduleTransition();
         Bukkit.broadcastMessage("§8[§bBorderFund§8] §eWydarzenie zakończone. Granica świata stopniowo wraca do poprzedniego rozmiaru.");
