@@ -8,42 +8,57 @@ A Paper plugin for community-funded, temporary World Border expansion events.
 - Java: 25
 - Build system: Gradle (Kotlin DSL)
 
-## Planned gameplay
+## Current functionality
 
-1. Players contribute configured items to a shared weekly fund.
-2. Each accepted item adds a configurable number of fund points. Farmable items (for example, emeralds) will have deliberately conservative values.
-3. An administrator starts an event when ready.
-4. The plugin calculates a target border size from the fund, subject to a hard maximum.
-5. The border expands smoothly over a configurable duration, remains expanded for a configured period, then shrinks smoothly to its original size.
+- Players can deposit configured items from their main hand with `/borderfund deposit [amount]`.
+- The fund stores each player's contribution and the global total in `plugins/BorderFund/fund.yml`.
+- Players can inspect their own contribution and the total with `/borderfund balance`.
+- `/borderfund top` displays the top ten contributors.
+- Administrators can start, inspect and cancel events with `/borderfund admin start|status|cancel`.
+- The border expands smoothly, remains at the target size, then contracts smoothly to its original diameter.
+- Active event phase, world, sizes and phase deadline are persisted in `event.yml` for restart recovery.
 
-## Reliability and safeguards
+## Economy and event configuration
 
-- Persist contributions and event state across restarts.
-- Resume an in-progress border transition after a restart.
-- Validate deposits and prevent item-loss or duplication exploits.
-- Restrict administrative actions with permissions and keep an audit log.
-- Make item values, event durations and border limits configurable.
+Edit `plugins/BorderFund/config.yml`:
 
-## Development status
+- `contributions.item-values`: fund points per item.
+- `border.blocks-per-point`: how many diameter blocks each fund point adds.
+- `border.maximum-size`: hard maximum border diameter.
+- `border.expansion-seconds`, `border.hold-seconds`, `border.contraction-seconds`: event timings.
+- `border.world`: world whose border is controlled.
 
-**Milestone 0 — project foundation:** Gradle project, Paper API dependency, plugin descriptor and plugin entry point.
+Emeralds have a deliberately low starting value because they can be farmed through villager trading. These are initial balancing values and should be tested on the actual server before being treated as final.
 
-Next milestones:
+## Commands
 
-- [ ] Define the contribution economy and weekly fund lifecycle.
-- [ ] Implement safe item deposits and persistent storage.
-- [ ] Implement smooth expand → hold → smooth return event flow.
-- [ ] Add restart recovery, admin commands and audit logging.
-- [ ] Add tests and a build workflow.
+| Command | Description |
+| --- | --- |
+| `/borderfund deposit [amount]` | Deposit the held accepted item stack, or a chosen amount |
+| `/borderfund balance` | Show the global fund and your contribution |
+| `/borderfund top` | Show the top ten contributors |
+| `/borderfund admin start` | Start an event using the current fund |
+| `/borderfund admin status` | Show the active event phase and remaining phase time |
+| `/borderfund admin cancel` | Begin the configured smooth return to the original border size |
 
-No gameplay or economy values are final yet; they will be balanced iteratively.
+Permission: `borderfund.admin` (operators by default).
 
 ## Build
 
-Requires JDK 25 and Gradle.
+Requires JDK 25.
 
 ```bash
-gradle build
+gradle clean build
 ```
 
-The plugin JAR is generated in `build/libs/`.
+The plugin JAR is generated in `build/libs/`. GitHub Actions also builds the project on pushes and pull requests and uploads the JAR as an artifact.
+
+## Development notes
+
+This is an early development build. The contribution ledger is persisted synchronously using an atomic file replacement where supported. This protects against ordinary save failures, but it is not a transactional database spanning both Minecraft player-data files and the plugin ledger; do not treat it as a hardened economy system until crash-recovery testing is complete.
+
+Next work:
+- [ ] Add automated tests for deposit validation, economy calculations and event timing.
+- [ ] Add a player-friendly inventory GUI and weekly fund cycle.
+- [ ] Improve transaction recovery and audit logging.
+- [ ] Test restart recovery against a real Paper 26.3 server.
