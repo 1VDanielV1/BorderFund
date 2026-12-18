@@ -4,3 +4,12 @@ main: eu.summonerssky.borderfund.BorderFundPlugin
 api-version: '26.3'
 author: 1VDanielV1
 description: Community-funded, timed World Border expansion events.
+commands:
+  borderfund:
+    description: BorderFund player and administration commands.
+    usage: /borderfund <deposit|balance|top|admin>
+    aliases: [bfund, bf]
+permissions:
+  borderfund.admin:
+    description: Allows managing BorderFund events.
+    default: op
