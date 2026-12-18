@@ -1,5 +1,29 @@
 # BorderFund configuration
-# Values and item weights will be introduced with the contribution system.
 
-settings:
-  language: pl_PL
+storage:
+  file: fund.yml
+
+contributions:
+  # Only listed materials can be deposited. Values are fund points per item.
+  # Emeralds intentionally have a low value because they are renewable through trading.
+  item-values:
+    EMERALD: 0.1
+    DIAMOND: 8.0
+    DIAMOND_BLOCK: 72.0
+    ANCIENT_DEBRIS: 18.0
+    NETHERITE_INGOT: 160.0
+    NETHERITE_BLOCK: 1440.0
+    ELYTRA: 80.0
+    HEART_OF_THE_SEA: 30.0
+  minimum-deposit: 1
+
+border:
+  world: world
+  blocks-per-point: 2.0
+  maximum-size: 6000.0
+  expansion-seconds: 600
+  hold-seconds: 3600
+  contraction-seconds: 900
+
+messages:
+  prefix: "&8[&bBorderFund&8] &r"
