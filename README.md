@@ -10,18 +10,20 @@ A Paper plugin for community-funded, temporary World Border expansion events.
 
 ## Zbiórka
 
-Otwórz `/bf menu` (dawne `/bf values` nadal działa). Kliknij stos w ekwipunku, żeby go zaznaczyć lub odznaczyć. LPM na ikonie materiału wybiera wszystkie jego stosy, PPM usuwa je z koszyka. Skrzynia zaznacza wszystkie zwykłe materiały, także z paska szybkiego dostępu. Zbroja, druga ręka i przedmioty z własnymi metadanymi są pomijane.
+Otwórz `/bf menu` (działa też `/bf values`). Pierwsze 36 pól to depozyt. Włóż dowolną liczbę przedmiotów jak do skrzyni. PPM na stosie podnosi połowę, a PPM z przedmiotami na kursorze odkłada jedną sztukę. Shift + LPM przenosi stos. Ikona skrzyni przenosi wszystkie pasujące materiały z ekwipunku i paska. Przyjmowane są zwykłe przedmioty bez własnych metadanych.
 
-Sprawdź koszyk pod ikoną leja. Zielony przycisk zatwierdza całą wpłatę. Zamknięcie okna pozostawia przedmioty w ekwipunku. Jeśli zabraknie miejsca na punkty lub szmaragdy, zmniejsz wpłatę. Do oddania części stosu służy `/bf deposit [liczba]`.
+Sprawdź podsumowanie pod ikoną leja, odłóż przedmioty z kursora i kliknij zielony przycisk. Czerwony barwnik zwraca przedmioty do ekwipunku. Zamknięcie okna zwraca niezatwierdzony depozyt, a przy braku miejsca nadmiar wypada obok gracza. Przy przekroczeniu limitu zmniejsz wpłatę. Możesz też wpisać `/bf deposit [liczba]`.
 
-| Materiał | Punkty za sztukę | Przyrost średnicy |
-| --- | ---: | ---: |
-| Sztabka żelaza | 0,002 | 0,004 |
-| Sztabka miedzi | 0,004 | 0,008 |
-| Sztabka złota | 0,008 | 0,016 |
-| Diament | 2 | 4 |
-| Pradawne zgliszcza | 6 | 12 |
-| Sztabka netherytu | 24,032 | 48,064 |
+| Materiał | Punkty za sztukę | Kratki na stronę za 64 szt. | Przyrost średnicy za 128 szt. |
+| --- | ---: | ---: | ---: |
+| Sztabka miedzi | 0,03125 | 2 | 8 |
+| Sztabka żelaza | 0,0625 | 4 | 16 |
+| Sztabka złota | 0,125 | 8 | 32 |
+| Diament | 0,5 | 32 | 128 |
+| Pradawne zgliszcza | 0,75 | 48 | 192 |
+| Sztabka netherytu | 3,5 | 224 | 896 |
+
+Przy domyślnych ustawieniach 1 punkt przesuwa każdą ścianę o 1 kratkę. Na przykład 32 sztabki miedzi, 16 żelaza lub 8 złota dają po 1 punkcie. Wartość sztabki netherytu odpowiada sumie wartości czterech pradawnych zgliszcz i czterech sztabek złota.
 
 Szmaragdy służą wyłącznie do przyspieszania rozszerzania. Każde 8 sztuk we wspólnej puli skraca je o sekundę. Reszta przechodzi na następną wpłatę w tej samej zbiórce. Przy 4800 sztukach granica rośnie przez 20 minut, przy 9600 przez 10 minut. Same szmaragdy nie wystarczą do startu.
 
@@ -37,7 +39,7 @@ Komendy administratora wymagają `borderfund.admin` (domyślnie OP). Aliasy to `
 
 W `plugins/BorderFund/config.yml` ustaw świat i limit średnicy. Początkowa średnica świata musi być mniejsza od `border.maximum-size` (domyślnie 6000). Przelicznik to 2 kratki średnicy za punkt. Ustawienia `border.expansion-seconds`, `border.minimum-expansion-seconds` i `border.emeralds-per-second` sterują przyspieszeniem. Utrzymanie trwa 3600 s, powrót 900 s.
 
-Przy aktualizacji starszej konfiguracji plugin tworzy kopię config-v1-*.yml.bak. Zmienia stare domyślne ceny i czas 600 s, zachowuje własne stawki pozostałych materiałów. Historyczne punkty pozostają w puli, ponieważ stare zapisy nie zawierają rodzaju przedmiotów. Stan wydarzenia zapisuje się w event.yml, a punkty i szmaragdy w fund.yml.
+Przy aktualizacji starszej konfiguracji plugin tworzy kopię config-v*-*.yml.bak. Aktualizacja z wersji cennika 2 zmienia wyłącznie poprzednie domyślne stawki. Pozostawia własne ceny i czasy wydarzenia. Historyczne punkty pozostają w puli, ponieważ stare zapisy nie zawierają rodzaju przedmiotów. Stan wydarzenia zapisuje się w event.yml, a punkty i szmaragdy w fund.yml.
 
 ## Build
 

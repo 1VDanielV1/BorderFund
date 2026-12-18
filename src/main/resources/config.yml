@@ -4,15 +4,15 @@ storage:
   file: fund.yml
 
 contributions:
-  pricing-version: 2
+  pricing-version: 3
   # Points per plain item. 1 point = 2 blocks of diameter by default.
   item-values:
-    COPPER_INGOT: 0.004
-    IRON_INGOT: 0.002
-    GOLD_INGOT: 0.008
-    DIAMOND: 2.0
-    ANCIENT_DEBRIS: 6.0
-    NETHERITE_INGOT: 24.032
+    COPPER_INGOT: 0.03125
+    IRON_INGOT: 0.0625
+    GOLD_INGOT: 0.125
+    DIAMOND: 0.5
+    ANCIENT_DEBRIS: 0.75
+    NETHERITE_INGOT: 3.5
   minimum-deposit: 1
 
 border:

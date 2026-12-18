@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Inventory;
 
 import java.math.BigDecimal;
 import java.io.File;
@@ -109,17 +110,16 @@ public final class FundService {
         if (hand.getType().isAir()) return DepositResult.EMPTY_HAND;
         if (!accepts(hand)) return DepositResult.NOT_ACCEPTED;
         if (requestedAmount > hand.getAmount()) return DepositResult.INVALID_AMOUNT;
-        return deposit(player, Map.of(player.getInventory().getHeldItemSlot(), new Pick(hand.clone(), requestedAmount)), round);
+        return deposit(player, player.getInventory(), Map.of(player.getInventory().getHeldItemSlot(), new Pick(hand.clone(), requestedAmount)), round);
     }
 
-    DepositResult deposit(Player player, Map<Integer, Pick> picks, long expectedRound) {
+    DepositResult deposit(Player player, Inventory inventory, Map<Integer, Pick> picks, long expectedRound) {
         if (expectedRound != round) return DepositResult.CHANGED;
-        var inventory = player.getInventory();
         int count = 0;
         for (var entry : picks.entrySet()) {
             int slot = entry.getKey();
             Pick pick = entry.getValue();
-            if (slot < 0 || slot >= 36 || !pick.snapshot().equals(inventory.getItem(slot))
+            if (slot < 0 || slot >= Math.min(36, inventory.getSize()) || !pick.snapshot().equals(inventory.getItem(slot))
                     || !accepts(pick.snapshot())) return DepositResult.CHANGED;
             if (pick.amount() < 1 || pick.amount() > pick.snapshot().getAmount()) return DepositResult.INVALID_AMOUNT;
             count += pick.amount();
@@ -223,8 +223,8 @@ public final class FundService {
             return switch (amount) {
                 case -1 -> "§cWeź przedmiot do głównej ręki.";
                 case -2 -> "§cWpłacaj tylko zwykłe materiały z cennika /bf menu.";
-                case -3 -> "§cBłąd zapisu. Przedmioty pozostały w ekwipunku.";
-                case -4 -> "§eZmieniono ekwipunek lub rozpoczęto nową zbiórkę. Wybierz ponownie.";
+                case -3 -> "§cBłąd zapisu. Nie pobrano przedmiotów.";
+                case -4 -> "§eZmieniono ekwipunek lub rozpoczęto nową zbiórkę. Sprawdź zawartość depozytu.";
                 case -5 -> "§eBrak miejsca na całą wpłatę lub świat niedostępny. Sprawdź /bf balance.";
                 case -6 -> "§eZa dużo szmaragdów. Sprawdź pozostały limit w /bf menu.";
                 default -> "§cSprawdź liczbę przedmiotów i minimalną wpłatę.";

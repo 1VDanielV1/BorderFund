@@ -16,26 +16,37 @@ final class PricingMigration {
         try {
             // Read the file without Bukkit defaults, which would mask a missing version.
             config.load(file);
-            if (config.getInt("contributions.pricing-version") >= 2) return;
+            int version = config.getInt("contributions.pricing-version", 1);
+            if (version >= 3) return;
             String path = "contributions.item-values.";
-            for (String key : List.of("EMERALD", "DIAMOND_BLOCK", "NETHERITE_BLOCK", "ELYTRA", "HEART_OF_THE_SEA")) {
-                config.set(path + key, null);
-            }
-            Map<String, Double> old = Map.of("DIAMOND", 8d, 
-                    "ANCIENT_DEBRIS", 18d, "NETHERITE_INGOT", 160d);
             var defaults = plugin.getConfig().getDefaults();
-            for (String key : defaults.getConfigurationSection("contributions.item-values").getKeys(false)) {
-                if (!config.contains(path + key) || Double.valueOf(config.getDouble(path + key)).equals(old.get(key))) {
+            if (version < 2) {
+                for (String key : List.of("EMERALD", "DIAMOND_BLOCK", "NETHERITE_BLOCK", "ELYTRA", "HEART_OF_THE_SEA")) {
+                    config.set(path + key, null);
+                }
+                Map<String, Double> old = Map.of("DIAMOND", 8d,
+                        "ANCIENT_DEBRIS", 18d, "NETHERITE_INGOT", 160d);
+                for (String key : defaults.getConfigurationSection("contributions.item-values").getKeys(false)) {
+                    if (!config.contains(path + key) || Double.valueOf(config.getDouble(path + key)).equals(old.get(key))) {
+                        config.set(path + key, defaults.getDouble(path + key));
+                    }
+                }
+                if (config.getInt("border.expansion-seconds", 600) == 600) {
+                    config.set("border.expansion-seconds", 1800);
+                }
+                config.set("border.minimum-expansion-seconds", Math.min(600, config.getInt("border.expansion-seconds") / 3));
+                config.set("border.emeralds-per-second", 8);
+            }
+            // Only replace the previous factory prices. Keep custom and disabled materials.
+            Map.of("COPPER_INGOT", 0.004, "IRON_INGOT", 0.002,
+                    "GOLD_INGOT", 0.008, "DIAMOND", 2.0, "ANCIENT_DEBRIS", 6.0,
+                    "NETHERITE_INGOT", 24.032).forEach((key, old) -> {
+                if (config.getDouble(path + key) == old) {
                     config.set(path + key, defaults.getDouble(path + key));
                 }
-            }
-            if (config.getInt("border.expansion-seconds", 600) == 600) {
-                config.set("border.expansion-seconds", 1800);
-            }
-            config.set("border.minimum-expansion-seconds", Math.min(600, config.getInt("border.expansion-seconds") / 3));
-            config.set("border.emeralds-per-second", 8);
-            config.set("contributions.pricing-version", 2);
-            File backup = File.createTempFile("config-v1-", ".yml.bak", plugin.getDataFolder());
+            });
+            config.set("contributions.pricing-version", 3);
+            File backup = File.createTempFile("config-v" + version + "-", ".yml.bak", plugin.getDataFolder());
             Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             File temp = new File(plugin.getDataFolder(), "config.yml.tmp");
             config.save(temp);
