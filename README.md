@@ -1,5 +1,7 @@
 # BorderFund
 
+[Zmiany w wersji 0.5 i instalacja](CHANGELOG.md)
+
 A Paper plugin for community-funded, temporary World Border expansion events.
 
 ## Target platform

@@ -32,3 +32,30 @@ jobs:
         with:
           name: BorderFund
           path: build/libs/*.jar
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release BorderFund 0.5'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: BorderFund
+          path: dist
+      - name: Verify and publish BorderFund 0.5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jar=dist/BorderFund-0.5.jar
+          unzip -tq "$jar"
+          unzip -p "$jar" plugin.yml | grep -Fx "version: '0.5'"
+          (cd dist && sha256sum BorderFund-0.5.jar > BorderFund-0.5.jar.sha256)
+          gh release create v0.5 "$jar" "$jar.sha256" --target "$GITHUB_SHA" --title "BorderFund 0.5" --notes-file CHANGELOG.md --latest
+          gh release view v0.5 --json isDraft,isPrerelease,assets,url
