@@ -52,11 +52,11 @@ public class EconomyTest {
         check(prices.get("NETHERITE_INGOT") == 4 * (gold + prices.get("ANCIENT_DEBRIS")));
         check(prices.size() == 6);
         check(limits.keySet().equals(prices.keySet()));
-        check(config.contains("  overflow-percent: 20"));
+        check(config.contains("  overflow-percent: 10"));
         prices.forEach((name, price) -> {
-            Threshold rule = new Threshold(price, limits.get(name), 20);
+            Threshold rule = new Threshold(price, limits.get(name), 10);
             check(rule.points(0, 64).doubleValue() == price * 64);
-            check(rule.points(rule.limit(), 64).doubleValue() == price * 64 / 5);
+            check(rule.points(rule.limit(), 64).doubleValue() == price * 64 / 10);
             check(rule.reduced(rule.limit() - 3, 64) == 61);
             check(border.growth(rule.points(0, 128).doubleValue()) < 1000);
         });
@@ -68,19 +68,19 @@ public class EconomyTest {
         check(border.growth(64 * (copper + iron + gold)) == 44);
         check(border.growth(13 * copper) == 1.625);
         check(prices.entrySet().stream().mapToDouble(e -> e.getValue() * limits.get(e.getKey())).sum() == 1456);
-        Threshold ironRule = new Threshold(iron, limits.get("IRON_INGOT"), 20);
-        check(ironRule.points(0, 6400).doubleValue() == 273.6);
-        Threshold netherite = new Threshold(prices.get("NETHERITE_INGOT"), limits.get("NETHERITE_INGOT"), 20);
-        check(border.growth(netherite.points(0, 128).doubleValue()) == 652.8);
+        Threshold ironRule = new Threshold(iron, limits.get("IRON_INGOT"), 10);
+        check(ironRule.points(0, 6400).doubleValue() == 232.8);
+        Threshold netherite = new Threshold(prices.get("NETHERITE_INGOT"), limits.get("NETHERITE_INGOT"), 10);
+        check(border.growth(netherite.points(0, 128).doubleValue()) == 598.4);
     }
 
     @org.junit.jupiter.api.Test
     void splitPaymentsHaveNoAdvantage() {
-        var diamonds = new Threshold(0.625, 512, 20);
+        var diamonds = new Threshold(0.625, 512, 10);
         check(diamonds.points(0, 512).doubleValue() == 320);
         check(diamonds.points(511, 1).doubleValue() == 0.625);
-        check(diamonds.points(512, 1).doubleValue() == 0.125);
-        check(diamonds.points(500, 64).doubleValue() == 14);
+        check(diamonds.points(512, 1).doubleValue() == 0.0625);
+        check(diamonds.points(500, 64).doubleValue() == 10.75);
         check(diamonds.reduced(500, 64) == 52);
         check(diamonds.remaining(9999) == 0);
         for (int split = 0; split <= 1024; split++) {

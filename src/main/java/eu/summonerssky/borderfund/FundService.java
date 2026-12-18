@@ -61,7 +61,7 @@ public final class FundService {
             var config = plugin.getConfig();
             long limit = config.getLong("contributions.thresholds." + material.name(),
                     config.getLong("contributions.default-threshold", 512));
-            thresholds.put(material, new Threshold(points, limit, config.getInt("contributions.overflow-percent", 20)));
+            thresholds.put(material, new Threshold(points, limit, config.getInt("contributions.overflow-percent", 10)));
             itemValues.put(material, points);
         }
     }
