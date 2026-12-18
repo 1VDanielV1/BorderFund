@@ -8,15 +8,28 @@ A Paper plugin for community-funded, temporary World Border expansion events.
 - Java: 25
 - Build system: Gradle (Kotlin DSL)
 
-## Current functionality
+## Commands
 
-- Players can deposit configured items from their main hand with `/borderfund deposit [amount]`.
-- The fund stores each player's contribution and the global total in `plugins/BorderFund/fund.yml`.
-- Players can inspect their own contribution and the total with `/borderfund balance`.
-- `/borderfund top` displays the top ten contributors.
-- Administrators can start, inspect and cancel events with `/borderfund admin start|status|cancel`.
-- The border expands smoothly, remains at the target size, then contracts smoothly to its original diameter.
-- Active event phase, world, sizes and phase deadline are persisted in `event.yml` for restart recovery.
+| Command | Description |
+| --- | --- |
+| `/borderfund deposit [amount]` | Deposit the held accepted item stack, or a chosen amount |
+| `/borderfund balance` | Show the global fund, personal contribution, and exact currently available border increase in blocks |
+| `/borderfund top` | Show the top ten contributors |
+| `/borderfund values` | Open the read-only material value GUI |
+| `/borderfund menu` | Alias for `values` |
+| `/borderfund admin start` | Start an event using the current fund |
+| `/borderfund admin status` | Show the active event phase and remaining phase time |
+| `/borderfund admin cancel` | Cancel an event, reset the fund, and smoothly return the border |
+
+Tab completion is enabled for player and admin subcommands. The admin subcommands are suggested only to senders with `borderfund.admin`.
+
+Permission: `borderfund.admin` (operators by default).
+
+## GUI and border calculation
+
+The `/borderfund values` GUI lists every configured accepted material. Each item shows its value in fund points and the equivalent World Border diameter increase per item and per 64-item stack. Values are read from `contributions.item-values`, so the menu updates automatically when the config changes and the server reloads the plugin.
+
+`/borderfund balance` reports the increase that the current community fund could actually apply to the currently loaded configured world's border. It applies `border.blocks-per-point` and the remaining capacity before `border.maximum-size`; therefore the displayed increase accounts for the hard cap. World Border size is its diameter, and the number shown is the diameter increase in blocks.
 
 ## Economy and event configuration
 
@@ -30,18 +43,11 @@ Edit `plugins/BorderFund/config.yml`:
 
 Emeralds have a deliberately low starting value because they can be farmed through villager trading. These are initial balancing values and should be tested on the actual server before being treated as final.
 
-## Commands
+## Event behavior
 
-| Command | Description |
-| --- | --- |
-| `/borderfund deposit [amount]` | Deposit the held accepted item stack, or a chosen amount |
-| `/borderfund balance` | Show the global fund and your contribution |
-| `/borderfund top` | Show the top ten contributors |
-| `/borderfund admin start` | Start an event using the current fund |
-| `/borderfund admin status` | Show the active event phase and remaining phase time |
-| `/borderfund admin cancel` | Begin the configured smooth return to the original border size |
-
-Permission: `borderfund.admin` (operators by default).
+- The border expands smoothly, remains at the target size, then contracts smoothly to its original diameter.
+- Active event phase, world, sizes and phase deadline are persisted in `event.yml` for restart recovery.
+- Cancelling an event clears the contribution fund before the smooth return begins.
 
 ## Build
 
@@ -56,9 +62,3 @@ The plugin JAR is generated in `build/libs/`. GitHub Actions also builds the pro
 ## Development notes
 
 This is an early development build. The contribution ledger is persisted synchronously using an atomic file replacement where supported. This protects against ordinary save failures, but it is not a transactional database spanning both Minecraft player-data files and the plugin ledger; do not treat it as a hardened economy system until crash-recovery testing is complete.
-
-Next work:
-- [ ] Add automated tests for deposit validation, economy calculations and event timing.
-- [ ] Add a player-friendly inventory GUI and weekly fund cycle.
-- [ ] Improve transaction recovery and audit logging.
-- [ ] Test restart recovery against a real Paper 26.3 server.
