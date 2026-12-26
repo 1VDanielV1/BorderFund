@@ -31,7 +31,27 @@ Każdy materiał ma osobny licznik wspólny dla wszystkich graczy w danej zbiór
 
 Jeśli gracze oddali 500 diamentów, następny stos daje 12 × 0,625 + 52 × 0,0625 = 10,75 pkt. Podział na stosy, graczy i komendy niczego nie zmienia. W menu najedź na materiał, aby zobaczyć liczbę sztuk pozostałych po pełnej stawce. Jeśli inna wpłata zmieni wycenę otwartego depozytu, sprawdź nową kwotę i potwierdź ponownie.
 
-W config.yml ustaw dodatnie liczby sztuk w `contributions.thresholds`. Dodatkowe materiały bez wpisu korzystają z `contributions.default-threshold` (512). Wspólny procent po progu określa `contributions.overflow-percent` (1–100). Liczniki zapisują się w fund.yml i zerują przy udanym starcie wydarzenia lub anulowaniu zbiórki. Aktualizacja do 0.5.3 zachowuje zapisane punkty i liczniki. Nowa wycena dotyczy kolejnych wpłat. Przy aktualizacji z 0.5.2 plugin zmienia stawkę 20% za nadwyżkę na 10% i zachowuje ceny podstawowe. Pozostałe wartości administratora zostają zachowane.
+W `plugins/BorderFund/config.yml` możesz zmienić stawki podstawowe, progi i procent po progu bez rekompilacji.
+
+```yaml
+contributions:
+  # Fragment przykładowy - zmień odpowiednie wpisy w istniejącej konfiguracji.
+  item-values:
+    DIAMOND: 0.625
+    GOLD_INGOT: 0.1875
+  thresholds:
+    DIAMOND: 512
+    GOLD_INGOT: 1024
+  default-threshold: 512
+  overflow-percent: 10
+  overflow-percent-by-material: {}
+```
+
+`item-values` zawiera punkty za sztukę. Usuń materiał lub ustaw jego cenę na zero, aby wyłączyć przyjmowanie tego materiału. `thresholds` zawiera progi dla całej zbiórki. Materiały bez własnego progu korzystają z `default-threshold`. Domyślny procent po progu określa `overflow-percent` (1–100).
+
+Opcjonalnie ustaw np. `overflow-percent-by-material: {DIAMOND: 5, GOLD_INGOT: 15}`. Tylko te materiały otrzymają własny procent. Pusta mapa pozostawia wspólną stawkę 10% bez zmiany dotychczasowego balansu. Szmaragdy mają oddzielne ustawienia przyspieszenia.
+
+Po zmianie pliku zrestartuj serwer. Aktualizacja z 0.5.3 dodaje nową opcję i komentarze po polsku, tworzy kopię zapasową konfiguracji i zachowuje dotychczasowe stawki, progi, ustawienia czasu i zebrane punkty. Nowa wycena dotyczy kolejnych wpłat. Liczniki zapisują się w fund.yml i zerują przy udanym starcie wydarzenia lub anulowaniu zbiórki.
 
 Szmaragdy służą wyłącznie do przyspieszania rozszerzania. Każde 8 sztuk we wspólnej puli skraca je o sekundę. Reszta przechodzi na następną wpłatę w tej samej zbiórce. Przy 4800 sztukach granica rośnie przez 20 minut, przy 9600 przez 10 minut. Same szmaragdy nie wystarczą do startu.
 

@@ -1,11 +1,19 @@
-# BorderFund configuration
+# BorderFund - konfiguracja serwera.
+# Po zmianach zrestartuj serwer. Zebrane punkty i liczniki zostają zachowane.
+# Ułamki zapisuj z kropką, np. 0.625.
 
 storage:
+  # Plik z punktami i licznikami wpłat.
   file: fund.yml
 
 contributions:
-  pricing-version: 6
-  # Points per plain item. 1 point = 2 blocks of diameter by default.
+  # Wersja schematu konfiguracji. Nie zmieniaj ręcznie.
+  pricing-version: 7
+
+  # Punkty za jedną sztukę przed osiągnięciem progu.
+  # Przy blocks-per-point: 2.0 jeden punkt = 1 kratka na każdą stronę.
+  # Usuń materiał z listy albo ustaw jego wartość na 0, aby go wyłączyć.
+  # Szmaragdy mają oddzielną mechanikę przyspieszania.
   item-values:
     COPPER_INGOT: 0.0625
     IRON_INGOT: 0.09375
@@ -13,7 +21,8 @@ contributions:
     DIAMOND: 0.625
     ANCIENT_DEBRIS: 0.875
     NETHERITE_INGOT: 4.25
-  # Full-price units per material across all players in one collection.
+
+  # Liczba sztuk w całej zbiórce, które otrzymują pełną stawkę.
   thresholds:
     COPPER_INGOT: 4096
     IRON_INGOT: 2048
@@ -21,18 +30,34 @@ contributions:
     DIAMOND: 512
     ANCIENT_DEBRIS: 256
     NETHERITE_INGOT: 64
+
+  # Próg dla materiałów bez własnego wpisu (minimum 1).
   default-threshold: 512
+  # Procent wartości po przekroczeniu progu (1-100).
   overflow-percent: 10
+  # Opcjonalny procent po progu dla pojedynczych materiałów (1-100).
+  # Pusta mapa oznacza, że każdy korzysta ze wspólnego overflow-percent.
+  # Przykład: overflow-percent-by-material: {DIAMOND: 5, GOLD_INGOT: 15}
+  overflow-percent-by-material: {}
+  # Minimalna łączna liczba przedmiotów w jednej wpłacie.
   minimum-deposit: 1
 
 border:
+  # Świat, którego granicą zarządza plugin.
   world: world
+  # Przyrost całej średnicy granicy za jeden punkt.
   blocks-per-point: 2.0
+  # Maksymalna średnica granicy (w blokach).
   maximum-size: 6000.0
+  # Czas rozszerzania bez szmaragdów, w sekundach.
   expansion-seconds: 1800
+  # Najkrótszy czas rozszerzania po przyspieszeniu szmaragdami.
   minimum-expansion-seconds: 600
+  # Liczba szmaragdów potrzebna do skrócenia rozszerzania o sekundę.
   emeralds-per-second: 8
+  # Domyślny czas pełnej średnicy. Admin może nadpisać go np. przez /bf admin start 24h.
   hold-seconds: 3600
+  # Czas płynnego powrotu do początkowej średnicy, w sekundach.
   contraction-seconds: 900
 
 messages:

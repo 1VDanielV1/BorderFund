@@ -1,5 +1,6 @@
 package eu.summonerssky.borderfund;
 
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -17,9 +18,24 @@ final class PricingMigration {
             // Read the file without Bukkit defaults, which would mask a missing version.
             config.load(file);
             int version = config.getInt("contributions.pricing-version", 1);
-            if (version >= 6) return;
+            if (version >= 7) return;
+            migrate(config, plugin.getConfig().getDefaults(), version);
+            File backup = File.createTempFile("config-v" + version + "-", ".yml.bak", plugin.getDataFolder());
+            Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            File temp = new File(plugin.getDataFolder(), "config.yml.tmp");
+            config.save(temp);
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            plugin.reloadConfig();
+            plugin.getLogger().info("Updated pricing. Backup: " + backup.getName());
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException failure) {
+            throw new IllegalStateException("Cannot migrate BorderFund config", failure);
+        }
+    }
+
+    static void migrate(YamlConfiguration config, ConfigurationSection defaults, int version) {
+        if (version >= 7) return;
+        if (version < 6) {
             String path = "contributions.item-values.";
-            var defaults = plugin.getConfig().getDefaults();
             if (version < 2) {
                 for (String key : List.of("EMERALD", "DIAMOND_BLOCK", "NETHERITE_BLOCK", "ELYTRA", "HEART_OF_THE_SEA")) {
                     config.set(path + key, null);
@@ -66,16 +82,16 @@ final class PricingMigration {
             }
             String overflow = "contributions.overflow-percent";
             if (version == 5 && config.getDouble(overflow) == 20) config.set(overflow, defaults.getInt(overflow));
-            config.set("contributions.pricing-version", 6);
-            File backup = File.createTempFile("config-v" + version + "-", ".yml.bak", plugin.getDataFolder());
-            Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            File temp = new File(plugin.getDataFolder(), "config.yml.tmp");
-            config.save(temp);
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            plugin.reloadConfig();
-            plugin.getLogger().info("Updated pricing. Backup: " + backup.getName());
-        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException failure) {
-            throw new IllegalStateException("Cannot migrate BorderFund config", failure);
         }
+        String perMaterial = "contributions.overflow-percent-by-material";
+        if (!config.contains(perMaterial)) config.createSection(perMaterial);
+        // Give existing installations the same documented options as fresh ones.
+        for (String key : defaults.getKeys(true)) {
+            if (config.contains(key) && config.getComments(key).isEmpty()) {
+                config.setComments(key, defaults.getComments(key));
+            }
+        }
+        config.set("contributions.pricing-version", 7);
     }
+
 }

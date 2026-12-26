@@ -58,10 +58,7 @@ public final class FundService {
                 plugin.getLogger().warning("Ignoring invalid contribution value: " + key);
                 continue;
             }
-            var config = plugin.getConfig();
-            long limit = config.getLong("contributions.thresholds." + material.name(),
-                    config.getLong("contributions.default-threshold", 512));
-            thresholds.put(material, new Threshold(points, limit, config.getInt("contributions.overflow-percent", 10)));
+            thresholds.put(material, PricingRules.resolve(plugin.getConfig(), material.name(), points));
             itemValues.put(material, points);
         }
     }
